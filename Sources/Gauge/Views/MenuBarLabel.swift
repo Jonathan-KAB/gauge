@@ -270,25 +270,74 @@ final class StatusController: NSObject, NSPopoverDelegate {
 
 // MARK: - App icon
 
+/// Colours for the app icon. `classic` is the original design (used by the System theme and the
+/// .icns in the bundle); other themes derive theirs from the theme palette.
+struct IconPalette {
+    var backgroundTop: Color
+    var backgroundBottom: Color
+    var glyphStart: Color
+    var glyphEnd: Color
+
+    static let classic = IconPalette(
+        backgroundTop: Color(red: 0.16, green: 0.20, blue: 0.32),
+        backgroundBottom: Color(red: 0.05, green: 0.06, blue: 0.10),
+        glyphStart: Color(red: 0.35, green: 0.85, blue: 0.65),
+        glyphEnd: Color(red: 0.25, green: 0.55, blue: 1.0))
+
+    static func forTheme(_ t: Theme, id: String) -> IconPalette {
+        guard id != "system" else { return .classic }
+        // Background: a deep, low-saturation shade of the theme's main hue (neutral for greys).
+        let base = t.cpu.nsColor.usingColorSpace(.sRGB) ?? .gray
+        let hue = base.hueComponent, sat = base.saturationComponent
+        func bg(_ b: CGFloat, _ satScale: CGFloat) -> Color {
+            Color(nsColor: NSColor(hue: hue, saturation: min(sat, 0.6) * satScale, brightness: b, alpha: 1))
+        }
+        // Theme colours are designed for dark backgrounds, so use them unadjusted on the dark tile.
+        return IconPalette(backgroundTop: bg(0.30, 0.55), backgroundBottom: bg(0.09, 0.45),
+                           glyphStart: Color(nsColor: t.cpu.nsColor), glyphEnd: Color(nsColor: t.gpu.nsColor))
+    }
+}
+
 /// The app icon, drawn in SwiftUI so the repo needs no binary design assets.
 struct AppIconView: View {
+    var palette: IconPalette = .classic
+
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 230, style: .continuous)
-                .fill(LinearGradient(colors: [Color(red: 0.16, green: 0.20, blue: 0.32),
-                                              Color(red: 0.05, green: 0.06, blue: 0.10)],
+                .fill(LinearGradient(colors: [palette.backgroundTop, palette.backgroundBottom],
                                      startPoint: .top, endPoint: .bottom))
                 .frame(width: 824, height: 824)
                 .shadow(color: .black.opacity(0.35), radius: 20, y: 12)
             Image(systemName: "gauge.with.dots.needle.67percent")
                 .font(.system(size: 470, weight: .semibold))
-                .foregroundStyle(LinearGradient(colors: [Color(red: 0.35, green: 0.85, blue: 0.65),
-                                                         Color(red: 0.25, green: 0.55, blue: 1.0)],
+                .foregroundStyle(LinearGradient(colors: [palette.glyphStart, palette.glyphEnd],
                                                 startPoint: .topLeading, endPoint: .bottomTrailing))
                 .offset(y: 10)
         }
         .frame(width: 1024, height: 1024)
     }
+}
+
+/// Keeps the running app's icon (About pane, alerts, app switcher) in step with the theme.
+@MainActor
+enum AppIcon {
+    private static var lastKey: String?
+
+    static func apply(_ theme: Theme, id: String) {
+        // Command-line modes (--dump, --snapshot…) run before NSApplication exists.
+        guard let app = NSApp else { return }
+        let key = id + (try? JSONEncoder().encode(theme)).map { $0.base64EncodedString() }.orEmpty
+        guard key != lastKey else { return }
+        lastKey = key
+        let renderer = ImageRenderer(content: AppIconView(palette: .forTheme(theme, id: id)))
+        renderer.scale = 0.5   // 512 px is plenty for every place the runtime icon appears
+        if let image = renderer.nsImage { app.applicationIconImage = image }
+    }
+}
+
+private extension Optional where Wrapped == String {
+    var orEmpty: String { self ?? "" }
 }
 
 @MainActor

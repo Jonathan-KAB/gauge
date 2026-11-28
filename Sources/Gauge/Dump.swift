@@ -130,3 +130,34 @@ enum MenuBarPreview {
         exit(0)
     }
 }
+
+/// `Gauge --icon-sheet out.png` renders the app icon for every theme side by side.
+@MainActor
+enum IconSheet {
+    static func runIfRequested() {
+        let args = CommandLine.arguments
+        guard let i = args.firstIndex(of: "--icon-sheet"), i + 1 < args.count else { return }
+        var items: [(String, IconPalette)] = Theme.presets.map { ($0.name, IconPalette.forTheme($0.theme, id: $0.id)) }
+        if let screen = NSScreen.main, let url = NSWorkspace.shared.desktopImageURL(for: screen),
+           let t = WallpaperPalette.theme(from: url) {
+            items.append(("Wallpaper", IconPalette.forTheme(t, id: "wallpaper")))
+        }
+        let sheet = HStack(spacing: 14) {
+            ForEach(items.indices, id: \.self) { n in
+                VStack(spacing: 6) {
+                    AppIconView(palette: items[n].1).scaleEffect(96.0 / 1024).frame(width: 96, height: 96)
+                    Text(items[n].0).font(.system(size: 12)).foregroundStyle(.white)
+                }
+            }
+        }
+        .padding(16)
+        .background(Color(white: 0.18))
+        let renderer = ImageRenderer(content: sheet)
+        renderer.scale = 2
+        if let cg = renderer.cgImage {
+            try? NSBitmapImageRep(cgImage: cg).representation(using: .png, properties: [:])?
+                .write(to: URL(fileURLWithPath: args[i + 1]))
+        }
+        exit(0)
+    }
+}

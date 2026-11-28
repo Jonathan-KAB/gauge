@@ -232,6 +232,7 @@ final class ThemeStore: ObservableObject {
             theme = Theme.presets.first { $0.id == selection }?.theme ?? .system
         }
         Palette.current = theme
+        AppIcon.apply(theme, id: selection)
     }
 
     func refreshWallpaperIfNeeded(force: Bool = false) {
@@ -264,6 +265,7 @@ final class ThemeStore: ObservableObject {
                     if store.selection == "wallpaper" {
                         store.theme = store.wallpaperTheme ?? .system
                         Palette.current = store.theme
+                        AppIcon.apply(store.theme, id: "wallpaper")
                     }
                 }
             }

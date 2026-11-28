@@ -243,6 +243,7 @@ private struct ThemeThumbnail: View {
 // MARK: - About
 
 struct AboutPane: View {
+    @ObservedObject private var theme = ThemeStore.shared   // icon follows the theme
     private var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
     }

@@ -12,7 +12,7 @@ A free, open-source system monitor that lives in your macOS menu bar.
 - **Bluetooth devices**: battery levels for Magic Keyboard / Mouse / Trackpad and other HID peripherals
 - **Top processes**: by CPU or memory, with right-click Quit / Force Quit
 - **Menu bar meters**: compact animated mini-bars (per-core CPU, stacked memory, temperature, fan, network), with optional values
-- **Themes**: System, Ocean, Sunset, Forest, Lavender, Graphite, Neon, **Match wallpaper** (extracts a palette from your desktop picture), or fully custom colours per metric; coloured or monochrome menu bar meters; optional tinted panel
+- **Themes**: System, Ocean, Sunset, Forest, Lavender, Graphite, Neon, **Match wallpaper** (extracts a palette from your desktop picture), or fully custom colours per metric (the app icon follows the theme too); coloured or monochrome menu bar meters; optional tinted panel
 - Refresh rate, launch at login, check for updates (manual, or opt-in daily)
 
 No telemetry and no accounts. The only network request is an update check against GitHub
@@ -52,6 +52,7 @@ swift run Gauge --dump --sensors   # …plus every raw temperature sensor
 swift run Gauge --snapshot shot.png   # render the popover to an image
 swift run Gauge --menubar-png bar.png # render the menu bar readout in every style
 swift run Gauge --wallpaper-palette   # show the colours extracted from your wallpaper
+swift run Gauge --icon-sheet icons.png # render the app icon for every theme
 swift run Gauge --bench               # time each metric reader
 ```
 
