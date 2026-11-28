@@ -6,14 +6,20 @@ cd "$(dirname "$0")/.."
 VERSION="${VERSION:-0.1.0}"
 APP="build/Gauge.app"
 
-swift build -c release
+# Universal binary: build each architecture, then merge with lipo. Both builds may share one
+# output folder, so copy each binary out before building the next.
+TMP="$(mktemp -d)"
+for ARCH in arm64 x86_64; do
+    swift build -c release --triple "$ARCH-apple-macosx14.0"
+    cp "$(swift build -c release --triple "$ARCH-apple-macosx14.0" --show-bin-path)/Gauge" "$TMP/Gauge-$ARCH"
+done
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp .build/release/Gauge "$APP/Contents/MacOS/Gauge"
+lipo -create -output "$APP/Contents/MacOS/Gauge" "$TMP/Gauge-arm64" "$TMP/Gauge-x86_64"
 
 # App icon is drawn in code (AppIconView), exported to an iconset, then compiled to .icns.
 ICONSET="$(mktemp -d)/AppIcon.iconset"
-.build/release/Gauge --iconset "$ICONSET"
+"$TMP/Gauge-$(uname -m)" --iconset "$ICONSET"
 iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
 
 cat > "$APP/Contents/Info.plist" <<PLIST

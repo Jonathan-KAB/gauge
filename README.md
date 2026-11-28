@@ -19,6 +19,17 @@ No telemetry, no accounts, no network requests. Everything is read locally from
 Mach, sysctl and IOKit APIs. Temperatures come from the IOHIDEventSystem sensor hub on
 Apple Silicon (SMC keys on Intel); fan speeds come from the SMC. Neither needs root.
 
+## Download
+
+Grab `Gauge.zip` from the [latest release](https://github.com/Jonathan-KAB/gauge/releases/latest),
+unzip it and move **Gauge.app** to Applications. It's a universal app (Apple Silicon and Intel).
+
+Gauge isn't notarized by Apple yet, so macOS blocks it on first launch. To open it, either:
+
+- right-click **Gauge.app** → **Open** → **Open**, or
+- try to open it once, then go to **System Settings → Privacy & Security** and click **Open Anyway**, or
+- run `xattr -cr /Applications/Gauge.app` in Terminal.
+
 ## Requirements
 
 macOS 14 Sonoma or later. Builds with just the Xcode **Command Line Tools**; the full Xcode isn't needed.
@@ -26,7 +37,7 @@ macOS 14 Sonoma or later. Builds with just the Xcode **Command Line Tools**; the
 ## Build & run
 
 ```sh
-./scripts/bundle.sh          # produces build/Gauge.app
+./scripts/bundle.sh          # produces build/Gauge.app (universal: arm64 + x86_64)
 open build/Gauge.app
 # optional: cp -R build/Gauge.app /Applications/
 ```
