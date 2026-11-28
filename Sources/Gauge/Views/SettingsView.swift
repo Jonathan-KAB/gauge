@@ -34,10 +34,11 @@ private struct Note: View {
 struct GeneralPane: View {
     @AppStorage("refreshInterval") private var refreshInterval = 2.0
     @StateObject private var login = LoginItem()
+    @ObservedObject private var updates = UpdateChecker.shared
 
     var body: some View {
         Form {
-            Picker("Update every:", selection: $refreshInterval) {
+            Picker("Refresh every:", selection: $refreshInterval) {
                 Text("1 second").tag(1.0)
                 Text("2 seconds").tag(2.0)
                 Text("5 seconds").tag(5.0)
@@ -50,6 +51,22 @@ struct GeneralPane: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Toggle("Open Gauge at login", isOn: Binding(get: { login.enabled }, set: { login.set($0) }))
                     if let error = login.error { Note(error).foregroundStyle(.red) }
+                }
+            }
+
+            LabeledContent("Updates:") {
+                VStack(alignment: .leading, spacing: 6) {
+                    Toggle("Check for updates automatically", isOn: $updates.automatic)
+                    HStack(spacing: 8) {
+                        Button("Check Now") { Task { await updates.check(userInitiated: true) } }
+                            .disabled(updates.checking)
+                        if updates.checking {
+                            ProgressView().controlSize(.small)
+                        } else if let status = updates.status {
+                            Text(status).font(.system(size: 11)).foregroundStyle(.secondary)
+                        }
+                    }
+                    Note("You have version \(updates.currentVersion). Checking asks GitHub for the latest release; nothing else is sent.")
                 }
             }
         }
@@ -237,10 +254,17 @@ struct AboutPane: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Gauge").font(.system(size: 20, weight: .semibold))
                 Text("Version \(version)").foregroundStyle(.secondary)
-                Text("A free, open-source system monitor for the menu bar.\nNo accounts, no telemetry, no network requests.")
+                Text("A free, open-source system monitor for the menu bar.\nNo accounts and no telemetry. The only network request is the optional update check.")
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 4)
                 Text("Released under the MIT License.").foregroundStyle(.secondary).padding(.top, 2)
+                HStack(spacing: 10) {
+                    Button("Check for Updates…") { Task { await UpdateChecker.shared.check(userInitiated: true) } }
+                    Button("View on GitHub") {
+                        NSWorkspace.shared.open(URL(string: "https://github.com/\(UpdateChecker.repository)")!)
+                    }
+                }
+                .padding(.top, 6)
             }
             .font(.system(size: 12))
             Spacer(minLength: 0)

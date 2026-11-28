@@ -10,6 +10,22 @@ MainActor.assumeIsolated {
     MenuBarPreview.runIfRequested()
 }
 
+// `Gauge --check-updates [as-version]` prints what the update checker sees and exits.
+if let i = CommandLine.arguments.firstIndex(of: "--check-updates") {
+    let pretend = CommandLine.arguments.count > i + 1 ? CommandLine.arguments[i + 1] : nil
+    Task { @MainActor in
+        let checker = UpdateChecker.shared
+        await checker.check(userInitiated: false)
+        let current = pretend ?? checker.currentVersion
+        print("latest:  \(checker.latest?.version ?? "?")  (\(checker.latest?.pageURL.absoluteString ?? "-"))")
+        print("current: \(current)")
+        print("newer:   \(checker.latest.map { UpdateChecker.isNewer($0.version, than: current) } ?? false)")
+        print("status:  \(checker.status ?? "-")")
+        exit(0)
+    }
+    RunLoop.main.run()
+}
+
 let app = NSApplication.shared
 let delegate = AppDelegate()
 app.delegate = delegate

@@ -44,7 +44,7 @@ enum StatusBarRenderer {
         let ink: NSColor = o.colored ? (o.dark ? .white : NSColor(white: 0.1, alpha: 1)) : .black
         let theme = Palette.current
         func tint(_ c: RGB, dim: Bool = false) -> NSColor {
-            o.colored ? c.nsColor : ink.withAlphaComponent(dim ? 0.55 : 1)
+            o.colored ? c.adjusted(forDark: o.dark) : ink.withAlphaComponent(dim ? 0.55 : 1)
         }
         func level(_ f: Double) -> RGB { f < 0.6 ? theme.good : f < 0.85 ? theme.warn : theme.bad }
         func temp(_ c: Double) -> RGB { c < 60 ? theme.good : c < 80 ? theme.warn : theme.bad }

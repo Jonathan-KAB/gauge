@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-VERSION="${VERSION:-0.1.0}"
+VERSION="${VERSION:-0.1.1}"
 APP="build/Gauge.app"
 
 # Universal binary: build each architecture, then merge with lipo. Both builds may share one

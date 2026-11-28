@@ -13,9 +13,10 @@ A free, open-source system monitor that lives in your macOS menu bar.
 - **Top processes**: by CPU or memory, with right-click Quit / Force Quit
 - **Menu bar meters**: compact animated mini-bars (per-core CPU, stacked memory, temperature, fan, network), with optional values
 - **Themes**: System, Ocean, Sunset, Forest, Lavender, Graphite, Neon, **Match wallpaper** (extracts a palette from your desktop picture), or fully custom colours per metric; coloured or monochrome menu bar meters; optional tinted panel
-- Refresh rate, launch at login
+- Refresh rate, launch at login, check for updates (manual, or opt-in daily)
 
-No telemetry, no accounts, no network requests. Everything is read locally from
+No telemetry and no accounts. The only network request is an update check against GitHub
+Releases, made when you click **Check Now** or, if you opt in, once a day. Everything else is read locally from
 Mach, sysctl and IOKit APIs. Temperatures come from the IOHIDEventSystem sensor hub on
 Apple Silicon (SMC keys on Intel); fan speeds come from the SMC. Neither needs root.
 

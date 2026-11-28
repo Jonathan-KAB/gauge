@@ -8,6 +8,7 @@ struct PopoverView: View {
     @AppStorage("processSort") private var processSort = 0
     @Environment(\.flattenScroll) private var flattenScroll
     @ObservedObject private var themeStore = ThemeStore.shared
+    @ObservedObject private var updates = UpdateChecker.shared
 
     var body: some View {
         VStack(spacing: 0) {
@@ -17,6 +18,7 @@ struct PopoverView: View {
                 .padding(.bottom, 8)
             scrolling {
                 VStack(spacing: 8) {
+                    if updates.updateAvailable, let latest = updates.latest { updateBanner(latest) }
                     overview
                     cpuModule
                     if m.gpu.utilization != nil { gpuModule }
@@ -62,6 +64,24 @@ struct PopoverView: View {
             CircleButton(symbol: "gearshape", help: "Settings") { SettingsWindow.shared.show(monitor: m) }
             CircleButton(symbol: "power", help: "Quit Gauge") { NSApp.terminate(nil) }
         }
+    }
+
+    // MARK: Update banner
+
+    private func updateBanner(_ release: UpdateChecker.Release) -> some View {
+        HStack(spacing: 9) {
+            IconBadge(symbol: "arrow.down", tint: .accentColor)
+            VStack(alignment: .leading, spacing: 1) {
+                Text("Update available").font(.system(size: 13, weight: .semibold))
+                Text("Gauge \(release.version) · you have \(updates.currentVersion)")
+                    .font(.system(size: 11)).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 4)
+            Button("Details") { updates.presentUpdateAlert(release) }
+                .controlSize(.small)
+        }
+        .padding(12)
+        .moduleBackground()
     }
 
     // MARK: Overview rings

@@ -7,6 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         MainActor.assumeIsolated {
             _ = ThemeStore.shared
             StatusController.shared.install(monitor: .shared)
+            UpdateChecker.shared.start()
             if ProcessInfo.processInfo.environment["GAUGE_DEBUG_RENDER"] != nil {
                 Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { _ in
                     FileHandle.standardError.write("renders/10s: \(StatusController.renderCount)\n".data(using: .utf8)!); StatusController.renderCount = 0

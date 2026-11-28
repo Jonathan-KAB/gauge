@@ -26,7 +26,79 @@ struct RGB: Codable, Equatable, Hashable {
                        green: CGFloat((v >> 8) & 0xFF) / 255,
                        blue: CGFloat(v & 0xFF) / 255, alpha: 1)
     }
-    var color: Color { Color(nsColor: nsColor) }
+    /// Appearance-aware colour: adjusted for contrast against light or dark backgrounds.
+    var color: Color { Color(nsColor: adaptiveNSColor) }
+
+    var adaptiveNSColor: NSColor {
+        let hex = self.hex
+        return NSColor(name: nil) { appearance in
+            let dark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            return RGB(hex).adjusted(forDark: dark)
+        }
+    }
+
+    // MARK: Contrast adaptation
+    //
+    // Themes are picked for looks, not contrast: Graphite's near-whites vanish on a light panel and
+    // deep colours vanish on a dark one. Colours that would be too faint are remapped *inverted*
+    // within the legal range (the palest becomes the darkest), so distinct colours stay distinct.
+    // Hue is preserved; only brightness (and saturation, if needed) changes.
+
+    /// Max luminance that still reads (~3:1, WCAG's UI-component minimum) on light panels (~#EEEEEE).
+    private static let lightMaxL = 0.25
+    /// Min luminance that reads on dark panels (~#2B2B2B).
+    private static let darkMinL = 0.17
+
+    nonisolated(unsafe) private static var adjustCache: [String: NSColor] = [:]
+
+    func adjusted(forDark dark: Bool) -> NSColor {
+        let key = hex + (dark ? "d" : "l")
+        if let c = Self.adjustCache[key] { return c }
+        let base = nsColor
+        let l = Self.luminance(base)
+        var result = base
+        if !dark && l > Self.lightMaxL {
+            // Map [0.25, 1] → [0.25, 0.06], inverted.
+            let target = Self.lightMaxL - (l - Self.lightMaxL) / (1 - Self.lightMaxL) * (Self.lightMaxL - 0.06)
+            result = Self.withLuminance(base, target)
+        } else if dark && l < Self.darkMinL {
+            // Map [0, 0.17] → [0.42, 0.17], inverted.
+            let target = Self.darkMinL + (Self.darkMinL - l) / Self.darkMinL * (0.42 - Self.darkMinL)
+            result = Self.withLuminance(base, target)
+        }
+        Self.adjustCache[key] = result
+        return result
+    }
+
+    static func luminance(_ c: NSColor) -> Double {
+        guard let c = c.usingColorSpace(.sRGB) else { return 0.5 }
+        func lin(_ v: CGFloat) -> Double {
+            let v = Double(v); return v <= 0.03928 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * lin(c.redComponent) + 0.7152 * lin(c.greenComponent) + 0.0722 * lin(c.blueComponent)
+    }
+
+    /// Same hue, brightness (then saturation) binary-searched to hit a target luminance.
+    private static func withLuminance(_ c: NSColor, _ target: Double) -> NSColor {
+        let c = c.usingColorSpace(.sRGB) ?? c
+        var h = c.hueComponent
+        var s = c.saturationComponent
+        // Darkened yellows turn olive; nudge them toward amber, which stays recognisably "warning".
+        if target < luminance(c) && s > 0.3 && h > 0.11 && h < 0.2 {
+            h = 0.09 + (h - 0.11) * 0.2
+        }
+        func make(_ b: CGFloat, _ s: CGFloat) -> NSColor { NSColor(hue: h, saturation: s, brightness: b, alpha: 1) }
+        // Very saturated blues can't get bright enough at full brightness: desaturate first.
+        if luminance(make(1, s)) < target {
+            var lo: CGFloat = 0, hi = s
+            for _ in 0..<20 { let mid = (lo + hi) / 2; if luminance(make(1, mid)) < target { hi = mid } else { lo = mid } }
+            s = lo
+            return make(1, s)
+        }
+        var lo: CGFloat = 0, hi: CGFloat = 1
+        for _ in 0..<20 { let mid = (lo + hi) / 2; if luminance(make(mid, s)) < target { lo = mid } else { hi = mid } }
+        return make((lo + hi) / 2, s)
+    }
 }
 
 /// Every colour the UI uses, by role.
