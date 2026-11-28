@@ -17,7 +17,7 @@ struct PopoverView: View {
                 .padding(.top, 12)
                 .padding(.bottom, 8)
             scrolling {
-                VStack(spacing: 8) {
+                VStack(spacing: 10) {
                     if updates.updateAvailable, let latest = updates.latest { updateBanner(latest) }
                     overview
                     cpuModule
@@ -31,7 +31,8 @@ struct PopoverView: View {
                     processesModule
                 }
                 .padding(.horizontal, 10)
-                .padding(.bottom, 10)
+                .padding(.top, 2)          // room for the first module's shadow
+                .padding(.bottom, 12)
             }
         }
         .frame(width: 340)

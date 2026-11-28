@@ -15,7 +15,7 @@ struct IconBadge: View {
             .font(.system(size: size * 0.46, weight: .semibold))
             .foregroundStyle(tint.isLight ? Color.black.opacity(0.75) : .white)
             .frame(width: size, height: size)
-            .background(Circle().fill(tint.gradient))
+            .background(Circle().fill(tint.gradient).shadow(color: .black.opacity(0.2), radius: 2, y: 1))
     }
 }
 
@@ -55,9 +55,33 @@ struct Module<Content: View>: View {
 extension View {
     /// Control Center-style module surface: a light translucent material with a hairline edge.
     func moduleBackground(cornerRadius: CGFloat = 12) -> some View {
-        background(.thinMaterial, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.07), lineWidth: 0.5))
+        modifier(RaisedSurface(shape: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)))
+    }
+}
+
+/// A surface that sits *above* the panel: a lighter, denser fill than the popover behind it, a soft
+/// drop shadow, and a faint highlight along the top edge, so modules read as raised tiles.
+struct RaisedSurface<S: InsettableShape>: ViewModifier {
+    let shape: S
+    @Environment(\.colorScheme) private var scheme
+
+    func body(content: Content) -> some View {
+        let dark = scheme == .dark
+        content
+            .background {
+                shape
+                    .fill(dark ? Color.white.opacity(0.10) : Color.white.opacity(0.62))
+                    .background(.regularMaterial, in: shape)
+                    .shadow(color: .black.opacity(dark ? 0.35 : 0.14), radius: 7, x: 0, y: 3)
+                    .shadow(color: .black.opacity(dark ? 0.25 : 0.08), radius: 1, x: 0, y: 0.5)
+            }
+            .overlay {
+                // Top-lit hairline: bright at the top, fading out, like a raised edge catching light.
+                shape.strokeBorder(
+                    LinearGradient(colors: [.white.opacity(dark ? 0.22 : 0.8), .white.opacity(dark ? 0.04 : 0.15)],
+                                   startPoint: .top, endPoint: .bottom),
+                    lineWidth: 0.75)
+            }
     }
 }
 
@@ -149,8 +173,7 @@ struct CircleButton: View {
             Image(systemName: symbol)
                 .font(.system(size: 12, weight: .medium))
                 .frame(width: 28, height: 28)
-                .background(.thinMaterial, in: Circle())
-                .overlay(Circle().strokeBorder(Color.primary.opacity(0.07), lineWidth: 0.5))
+                .modifier(RaisedSurface(shape: Circle()))
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
