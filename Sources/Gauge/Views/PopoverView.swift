@@ -4,6 +4,9 @@ import SwiftUI
 /// The menu bar panel, laid out like Monterey's Control Center: a header with round action
 /// buttons, a ring-gauge overview, then translucent modules with compact stat tiles.
 struct PopoverView: View {
+    /// Rendered images (banner, snapshots) use a generic name instead of the real computer name.
+    nonisolated(unsafe) static var machineNameOverride: String?
+
     @EnvironmentObject var m: Monitor
     @AppStorage("processSort") private var processSort = 0
     @Environment(\.flattenScroll) private var flattenScroll
@@ -55,7 +58,7 @@ struct PopoverView: View {
     private var header: some View {
         HStack(spacing: 8) {
             VStack(alignment: .leading, spacing: 1) {
-                Text(Host.current().localizedName ?? "This Mac").font(.system(size: 13, weight: .semibold))
+                Text(PopoverView.machineNameOverride ?? Host.current().localizedName ?? "This Mac").font(.system(size: 13, weight: .semibold))
                 Text("Up \(Format.uptime())").font(.system(size: 11)).foregroundStyle(.secondary)
             }
             Spacer()

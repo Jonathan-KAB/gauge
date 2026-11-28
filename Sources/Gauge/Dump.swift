@@ -54,6 +54,7 @@ enum Snapshot {
     static func runIfRequested() {
         let args = CommandLine.arguments
         guard let i = args.firstIndex(of: "--snapshot"), i + 1 < args.count else { return }
+        PopoverView.machineNameOverride = "MacBook Pro"
         _ = ThemeStore.shared   // kick off wallpaper extraction while we sample
         let monitor = Monitor()
         monitor.detailed = true
