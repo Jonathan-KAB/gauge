@@ -38,14 +38,17 @@ struct GeneralPane: View {
 
     var body: some View {
         Form {
-            Picker("Refresh every:", selection: $refreshInterval) {
-                Text("1 second").tag(1.0)
-                Text("2 seconds").tag(2.0)
-                Text("5 seconds").tag(5.0)
-                Text("10 seconds").tag(10.0)
+            LabeledContent("Refresh every:") {
+                Picker("Refresh every:", selection: $refreshInterval) {
+                    Text("1 second").tag(1.0)
+                    Text("2 seconds").tag(2.0)
+                    Text("5 seconds").tag(5.0)
+                    Text("10 seconds").tag(10.0)
+                }
+                .labelsHidden()
+                .frame(width: 120, alignment: .leading)
+                .onChange(of: refreshInterval) { _, v in Monitor.shared.interval = v }
             }
-            .fixedSize()
-            .onChange(of: refreshInterval) { _, v in Monitor.shared.interval = v }
 
             LabeledContent("Startup:") {
                 VStack(alignment: .leading, spacing: 4) {
@@ -90,10 +93,13 @@ struct MenuBarPane: View {
 
     var body: some View {
         Form {
-            Picker("Style:", selection: $style) {
-                ForEach(BarStyle.allCases) { Text($0.label).tag($0) }
+            LabeledContent("Style:") {
+                Picker("Style:", selection: $style) {
+                    ForEach(BarStyle.allCases) { Text($0.label).tag($0) }
+                }
+                .labelsHidden()
+                .frame(width: 150, alignment: .leading)
             }
-            .fixedSize()
 
             LabeledContent("Meters:") {
                 VStack(alignment: .leading, spacing: 6) {
