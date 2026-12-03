@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/banner.png" alt="Gauge: a free, open-source system monitor for the macOS menu bar" width="100%">
+  <img src="docs/banner.webp" alt="Gauge: a free, open-source system monitor for the macOS menu bar" width="100%">
 </p>
 
 <p align="center">
@@ -50,7 +50,7 @@ for light and dark mode, and the app icon follows the theme.
 Requires macOS 14 Sonoma or later. Gauge checks for new versions from **Settings → General**.
 
 <p align="center">
-  <a href="https://github.com/Jonathan-KAB/gauge/releases/latest"><img src="docs/qr.png" alt="QR code linking to the latest Gauge release" width="220"></a><br>
+  <a href="https://github.com/Jonathan-KAB/gauge/releases/latest"><img src="docs/qr.webp" alt="QR code linking to the latest Gauge release" width="220"></a><br>
   <sub>Scan to open the latest release on another device.</sub>
 </p>
 
@@ -82,8 +82,16 @@ swift run Gauge --snapshot shot.png      # render the panel to an image
 swift run Gauge --menubar-png bar.png    # render the menu bar meters in every style
 swift run Gauge --icon-sheet icons.png   # render the app icon for every theme
 swift run Gauge --wallpaper-palette      # show the colours taken from your wallpaper
-swift run Gauge --banner docs/banner.png -theme.id system   # regenerate the README banner
-swift run Gauge --qr docs/qr.png -theme.id system           # regenerate the download QR code
+swift run Gauge --banner banner.png -theme.id system         # render the README banner (PNG; also the social preview)
+swift run Gauge --qr qr.png -theme.id system                 # render the download QR code (PNG, transparent)
+```
+
+The README shows WebP copies so the page loads quickly (~180 KB instead of ~3 MB). After
+rendering, convert them with `cwebp` (`brew install webp`):
+
+```sh
+cwebp -q 85 banner.png -o docs/banner.webp
+sips -Z 660 qr.png --out qr660.png && cwebp -q 90 -alpha_q 100 qr660.png -o docs/qr.webp
 ```
 
 With Command Line Tools only, SwiftUI's `@State` macro isn't available, so the code uses
