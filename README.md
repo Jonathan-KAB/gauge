@@ -10,7 +10,8 @@
 </p>
 
 <p align="center">
-  <b><a href="https://github.com/Jonathan-KAB/gauge/releases/latest">Download</a></b>
+  <b><a href="https://jonathan-kab.github.io/gauge/">Website</a></b>
+  &nbsp;·&nbsp; <b><a href="https://github.com/Jonathan-KAB/gauge/releases/latest">Download</a></b>
   &nbsp;·&nbsp; <a href="#features">Features</a>
   &nbsp;·&nbsp; <a href="#privacy">Privacy</a>
   &nbsp;·&nbsp; <a href="#build-from-source">Build from source</a>
@@ -43,7 +44,7 @@ Surface and a frosted Clear one that Gauge switches to when macOS icons are set 
 
 ## Install
 
-1. Download `Gauge.zip` from the [latest release](https://github.com/Jonathan-KAB/gauge/releases/latest).
+1. Download `Gauge.zip` from [the website](https://jonathan-kab.github.io/gauge/) or the [latest release](https://github.com/Jonathan-KAB/gauge/releases/latest).
 2. Unzip it and move **Gauge.app** to Applications.
 3. Gauge isn't notarized yet, so macOS blocks the first launch. Right-click **Gauge.app** and
    choose **Open**, or allow it under **System Settings → Privacy & Security → Open Anyway**.
