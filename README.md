@@ -78,6 +78,7 @@ swift run Gauge --menubar-png bar.png    # render the menu bar meters in every s
 swift run Gauge --icon-sheet icons.png   # render the app icon for every theme
 swift run Gauge --wallpaper-palette      # show the colours taken from your wallpaper
 swift run Gauge --banner docs/banner.png -theme.id system   # regenerate the README banner
+swift run Gauge --qr docs/qr.png -theme.id system           # regenerate the download QR code
 ```
 
 With Command Line Tools only, SwiftUI's `@State` macro isn't available, so the code uses

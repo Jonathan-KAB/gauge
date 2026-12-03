@@ -162,7 +162,9 @@ private struct BannerView: View {
 
 /// `Gauge --qr out.png [url]` renders a scannable QR code drawn in Gauge's own style: each column
 /// of modules becomes a meter bar, the finder patterns become rings, and the app icon sits in the
-/// middle. Uses the highest error-correction level so the icon and rounding don't stop it scanning.
+/// middle, all in the selected theme's colours on a transparent background so it sits on any page.
+/// Uses the highest error-correction level so the icon and rounding don't stop it scanning, and
+/// checks it decodes on both a light and a dark (GitHub dark) page before exiting.
 @MainActor
 enum ArtQR {
     static func runIfRequested() {
@@ -175,22 +177,34 @@ enum ArtQR {
         let view = ArtQRView(m: matrix, theme: store.theme, icon: .forTheme(store.theme, id: store.selection))
         let renderer = ImageRenderer(content: view)
         renderer.scale = 2
-        guard let cg = renderer.cgImage, let flat = flatten(cg) else { exit(1) }
-        let out = URL(fileURLWithPath: args[i + 1])
-        try? NSBitmapImageRep(cgImage: flat).representation(using: .png, properties: [:])?.write(to: out)
-        // Prove it scans.
+        guard let cg = renderer.cgImage, let out8 = flatten(cg, onto: nil) else { exit(1) }
+        try? NSBitmapImageRep(cgImage: out8).representation(using: .png, properties: [:])?
+            .write(to: URL(fileURLWithPath: args[i + 1]))
+        // Prove it scans wherever it's shown: on a white page and on GitHub's dark page.
         let detector = CIDetector(ofType: CIDetectorTypeQRCode, context: nil,
                                   options: [CIDetectorAccuracy: CIDetectorAccuracyHigh])
-        let found = detector?.features(in: CIImage(cgImage: flat)).compactMap { ($0 as? CIQRCodeFeature)?.messageString }
-        print("modules: \(matrix.n)×\(matrix.n)  decodes to: \(found?.first ?? "NOTHING")")
-        exit(found?.first == url ? 0 : 2)
+        var ok = true
+        for (name, bg) in [("light", CGColor(red: 1, green: 1, blue: 1, alpha: 1)),
+                           ("dark", CGColor(red: 0.05, green: 0.067, blue: 0.09, alpha: 1))] {
+            guard let page = flatten(cg, onto: bg) else { exit(1) }
+            let found = detector?.features(in: CIImage(cgImage: page))
+                .compactMap { ($0 as? CIQRCodeFeature)?.messageString }.first
+            print("\(name) page: decodes to \(found ?? "NOTHING")")
+            ok = ok && found == url
+        }
+        print("modules: \(matrix.n)×\(matrix.n)")
+        exit(ok ? 0 : 2)
     }
 
-    static func flatten(_ cg: CGImage) -> CGImage? {
+    /// 8-bit sRGB copy of a deep-colour render: kept transparent, or laid on a page colour.
+    static func flatten(_ cg: CGImage, onto page: CGColor?) -> CGImage? {
         guard let ctx = CGContext(data: nil, width: cg.width, height: cg.height, bitsPerComponent: 8, bytesPerRow: 0,
                                   space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                                  bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
-        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: cg.width, height: cg.height))
+                                  bitmapInfo: (page == nil ? CGImageAlphaInfo.premultipliedLast
+                                                           : CGImageAlphaInfo.noneSkipLast).rawValue) else { return nil }
+        let r = CGRect(x: 0, y: 0, width: cg.width, height: cg.height)
+        if let page { ctx.setFillColor(page); ctx.fill(r) }
+        ctx.draw(cg, in: r)
         return ctx.makeImage()
     }
 }
@@ -231,7 +245,7 @@ private struct ArtQRView: View {
     let icon: IconPalette
 
     private let canvas: CGFloat = 1024
-    private var cell: CGFloat { 820 / CGFloat(m.n + 2) }   // one-module margin inside the card
+    private var cell: CGFloat { canvas / CGFloat(m.n + 2) }   // one-module margin all round
 
     /// Finder patterns occupy the 7×7 corners; the icon clears a square in the middle.
     private func isFinder(_ x: Int, _ y: Int) -> Bool {
@@ -243,11 +257,10 @@ private struct ArtQRView: View {
         return x >= lo && x < hi && y >= lo && y < hi
     }
 
-    /// A diagonal sweep through the theme (CPU → GPU → sensors), blended by hue so it never goes muddy.
+    /// A diagonal sweep through the theme's own colours (CPU → GPU → sensors), as the panel and
+    /// banner show them, blended by hue so it never goes muddy.
     private func colour(_ x: Int, _ y: Int) -> Color {
-        let stops = [theme.cpu, theme.gpu, theme.sensors].map {
-            ($0.adjusted(forDark: false).usingColorSpace(.sRGB) ?? .gray)
-        }
+        let stops = [theme.cpu, theme.gpu, theme.sensors].map { $0.nsColor.usingColorSpace(.sRGB) ?? .gray }
         let t = CGFloat(x + y) / CGFloat(max(2 * (m.n - 1), 1)) * CGFloat(stops.count - 1)
         let a = stops[min(Int(t), stops.count - 1)], b = stops[min(Int(t) + 1, stops.count - 1)]
         let f = t - floor(t)
@@ -263,23 +276,9 @@ private struct ArtQRView: View {
 
     var body: some View {
         ZStack {
-            // Paper: warm off-white with soft theme-coloured light.
-            Color(red: 0.965, green: 0.96, blue: 0.945)
-            RadialGradient(colors: [Color(nsColor: theme.cpu.nsColor).opacity(0.22), .clear],
-                           center: .topLeading, startRadius: 0, endRadius: 700)
-            RadialGradient(colors: [Color(nsColor: theme.gpu.nsColor).opacity(0.18), .clear],
-                           center: .bottomTrailing, startRadius: 0, endRadius: 700)
-
-            // Card holding the code.
-            RoundedRectangle(cornerRadius: 56, style: .continuous)
-                .fill(.white)
-                .frame(width: 880, height: 880)
-                .shadow(color: .black.opacity(0.10), radius: 30, y: 14)
-                .shadow(color: .black.opacity(0.06), radius: 2, y: 1)
-
             Canvas { ctx, _ in
                 let s = cell
-                let origin = CGPoint(x: (canvas - CGFloat(m.n) * s) / 2, y: (canvas - CGFloat(m.n) * s) / 2 - 18)
+                let origin = CGPoint(x: (canvas - CGFloat(m.n) * s) / 2, y: (canvas - CGFloat(m.n) * s) / 2)
                 func rect(_ x: Int, _ y: Int, _ w: Int, _ h: Int) -> CGRect {
                     CGRect(x: origin.x + CGFloat(x) * s, y: origin.y + CGFloat(y) * s,
                            width: CGFloat(w) * s, height: CGFloat(h) * s)
@@ -313,18 +312,7 @@ private struct ArtQRView: View {
             AppIconView(palette: icon)
                 .scaleEffect(cell * CGFloat(iconModules) * 1.12 / 1024)
                 .frame(width: cell * CGFloat(iconModules), height: cell * CGFloat(iconModules))
-                .offset(y: -18)
-
-            // Caption.
-            HStack(spacing: 10) {
-                Text("Gauge").font(.system(size: 26, weight: .bold, design: .rounded))
-                Text("free system monitor for macOS").font(.system(size: 20, weight: .medium))
-                    .foregroundStyle(.black.opacity(0.45))
-            }
-            .foregroundStyle(.black.opacity(0.82))
-            .offset(y: 418)
         }
         .frame(width: canvas, height: canvas)
-        .environment(\.colorScheme, .light)
     }
 }
