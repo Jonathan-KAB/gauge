@@ -131,6 +131,9 @@ struct MenuBarPane: View {
 
 struct AppearancePane: View {
     @ObservedObject var theme = ThemeStore.shared
+    @AppStorage(IconStyle.defaultsKey) private var iconStyle: IconStyle = .horizon
+    @AppStorage(IconStyle.followSystemKey) private var followClear = true
+    @StateObject private var editor = SheetToggle()
 
     private let grid = Array(repeating: GridItem(.fixed(72), spacing: 14), count: 3)
 
@@ -162,10 +165,31 @@ struct AppearancePane: View {
                             Note(theme.wallpaperStatus ?? "Reading wallpaper…")
                             Button("Refresh") { theme.refreshWallpaperIfNeeded(force: true) }.controlSize(.small)
                         }
-                    } else if theme.selection != "custom" {
-                        Button("Customise…") { theme.customizeCurrent() }.controlSize(.small)
+                    } else if theme.selection == "custom" {
+                        Button("Edit Colours…") { editor.shown = true }.controlSize(.small)
+                    } else {
+                        Button("Customise…") { theme.customizeCurrent(); editor.shown = true }.controlSize(.small)
                     }
                 }
+            }
+
+            LabeledContent("App icon:") {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Shown in About, alerts and the app switcher.").font(.system(size: 13))
+                    HStack(spacing: 10) {
+                        ForEach(IconStyle.allCases) { style in
+                            IconThumbnail(style: style, palette: .forTheme(theme.theme, id: theme.selection),
+                                          selected: iconStyle == style) {
+                                iconStyle = style
+                                theme.apply()
+                            }
+                        }
+                    }
+                    Toggle("Use Clear when macOS icons are set to Clear", isOn: $followClear)
+                        .onChange(of: followClear) { _, _ in theme.apply() }
+                    Note("Finder and the Apps list keep the Horizon icon.")
+                }
+                .padding(.bottom, 10)
             }
 
             LabeledContent("Options:") {
@@ -175,32 +199,106 @@ struct AppearancePane: View {
                 }
             }
 
-            if theme.selection == "custom" {
-                Spacer().frame(height: 6)
-                LabeledContent("Colours:") {
-                    Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 6) {
-                        ForEach(Array(stride(from: 0, to: Theme.roles.count, by: 2)), id: \.self) { i in
-                            GridRow {
-                                colourWell(Theme.roles[i])
-                                if i + 1 < Theme.roles.count { colourWell(Theme.roles[i + 1]) }
-                            }
+        }
+        .pane()
+        .onAppear {   // dev aid: GAUGE_OPEN_COLOURS=1 opens the editor (for screenshots)
+            if ProcessInfo.processInfo.environment["GAUGE_OPEN_COLOURS"] != nil { editor.shown = true }
+        }
+        .sheet(isPresented: $editor.shown) { ColourEditor(store: theme) { editor.shown = false } }
+    }
+}
+
+/// AppKit's minimal colour well: a plain rounded swatch that opens the system colour popover.
+/// (SwiftUI's ColorPicker only offers the older bordered well.)
+private struct SwatchWell: NSViewRepresentable {
+    @Binding var color: NSColor
+
+    func makeNSView(context: Context) -> NSColorWell {
+        let well = NSColorWell(style: .minimal)
+        well.supportsAlpha = false
+        well.color = color
+        well.target = context.coordinator
+        well.action = #selector(Coordinator.changed(_:))
+        return well
+    }
+
+    func updateNSView(_ well: NSColorWell, context: Context) {
+        context.coordinator.parent = self
+        if well.color != color { well.color = color }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    @MainActor final class Coordinator: NSObject {
+        var parent: SwatchWell
+        init(_ parent: SwatchWell) { self.parent = parent }
+        @objc func changed(_ sender: NSColorWell) { parent.color = sender.color }
+    }
+}
+
+/// Holds sheet visibility (no `@State` with Command Line Tools).
+@MainActor
+private final class SheetToggle: ObservableObject {
+    @Published var shown = false
+}
+
+/// The custom theme's colours, grouped like the panel's modules, with every well in one column.
+private struct ColourEditor: View {
+    @ObservedObject var store: ThemeStore
+    let done: () -> Void
+
+    private typealias Role = (String, WritableKeyPath<Theme, RGB>)
+    private let left: [(String, [Role])] = [
+        ("Processor", [("CPU", \.cpu), ("CPU system", \.cpuSystem), ("GPU", \.gpu)]),
+        ("Memory", [("App", \.memory), ("Wired", \.memoryWired), ("Compressed", \.memoryCompressed)]),
+        ("Levels", [("Normal", \.good), ("Warning", \.warn), ("Critical", \.bad)]),
+    ]
+    private let right: [(String, [Role])] = [
+        ("Network", [("Download", \.download), ("Upload", \.upload)]),
+        ("Storage", [("Disk", \.disk), ("Read", \.diskRead), ("Write", \.diskWrite)]),
+        ("Other", [("Sensors", \.sensors), ("Fans", \.fan), ("Battery", \.battery),
+                   ("Devices", \.devices), ("Processes", \.processes)]),
+    ]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Custom Colours").font(.system(size: 15, weight: .semibold))
+            HStack(alignment: .top, spacing: 36) {
+                column(left)
+                column(right)
+            }
+            HStack {
+                Text("Colours adjust automatically for light and dark backgrounds.")
+                    .font(.system(size: 11)).foregroundStyle(.secondary)
+                Spacer()
+                Button("Done", action: done).keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(22)
+        .frame(width: 440)
+    }
+
+    private func column(_ groups: [(String, [Role])]) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            ForEach(groups, id: \.0) { group in
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(group.0).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+                    ForEach(group.1, id: \.0) { role in
+                        HStack(spacing: 10) {
+                            SwatchWell(color: Binding(
+                                get: { store.custom[keyPath: role.1].nsColor },
+                                set: { store.custom[keyPath: role.1] = RGB($0) }
+                            ))
+                            .frame(width: 38, height: 22)
+                            Text(role.0).font(.system(size: 13))
                         }
                     }
                 }
             }
         }
-        .pane()
+        .frame(width: 170, alignment: .leading)
     }
 
-    private func colourWell(_ role: (String, WritableKeyPath<Theme, RGB>)) -> some View {
-        ColorPicker(selection: Binding(
-            get: { theme.custom[keyPath: role.1].color },
-            set: { theme.custom[keyPath: role.1] = RGB(NSColor($0)) }
-        ), supportsOpacity: false) {
-            Text(role.0).font(.system(size: 12))
-        }
-        .frame(width: 150, alignment: .leading)
-    }
 }
 
 /// A theme preview in the style of Monterey's Appearance thumbnails: a small rendered
@@ -238,6 +336,40 @@ private struct ThemeThumbnail: View {
                     .strokeBorder(selected ? Color.accentColor : .clear, lineWidth: 2.5))
 
                 Text(name).font(.system(size: 11, weight: selected ? .medium : .regular))
+                    .foregroundStyle(selected ? .primary : .secondary)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// One app-icon design, drawn live in the current theme's colours.
+private struct IconThumbnail: View {
+    let style: IconStyle
+    let palette: IconPalette
+    let selected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 4) {
+                ZStack {
+                    // Clear is glass, so show it over something colourful the way the Dock would.
+                    if style == .clear {
+                        // Same size and corner as the icon's tile (824/1024 of the frame, radius 230).
+                        RoundedRectangle(cornerRadius: 12.6, style: .continuous)
+                            .fill(LinearGradient(colors: [palette.glyphStart, palette.glyphAccent],
+                                                 startPoint: .topLeading, endPoint: .bottomTrailing))
+                            .frame(width: 45, height: 45)
+                    }
+                    AppIconView(palette: palette, style: style)
+                        .scaleEffect(56.0 / 1024).frame(width: 56, height: 56)
+                }
+                .padding(2)
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(selected ? Color.accentColor : .clear, lineWidth: 2.5))
+                Text(style.label).font(.system(size: 11, weight: selected ? .medium : .regular))
                     .foregroundStyle(selected ? .primary : .secondary)
             }
             .contentShape(Rectangle())

@@ -143,11 +143,20 @@ enum IconSheet {
            let t = WallpaperPalette.theme(from: url) {
             items.append(("Wallpaper", IconPalette.forTheme(t, id: "wallpaper")))
         }
-        let sheet = HStack(spacing: 14) {
-            ForEach(items.indices, id: \.self) { n in
-                VStack(spacing: 6) {
-                    AppIconView(palette: items[n].1).scaleEffect(96.0 / 1024).frame(width: 96, height: 96)
-                    Text(items[n].0).font(.system(size: 12)).foregroundStyle(.white)
+        let sheet = VStack(alignment: .leading, spacing: 10) {
+            ForEach(IconStyle.allCases) { style in
+                HStack(spacing: 14) {
+                    Text(style.label).font(.system(size: 12, weight: .medium)).foregroundStyle(.white)
+                        .frame(width: 60, alignment: .leading)
+                    ForEach(items.indices, id: \.self) { n in
+                        AppIconView(palette: items[n].1, style: style).scaleEffect(96.0 / 1024).frame(width: 96, height: 96)
+                    }
+                }
+            }
+            HStack(spacing: 14) {
+                Spacer().frame(width: 60)
+                ForEach(items.indices, id: \.self) { n in
+                    Text(items[n].0).font(.system(size: 12)).foregroundStyle(.white).frame(width: 96)
                 }
             }
         }

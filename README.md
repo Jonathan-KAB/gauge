@@ -38,7 +38,8 @@ that stay narrow enough to survive the notch, with optional values beside them.
 
 **Themes.** System, Ocean, Sunset, Forest, Lavender, Graphite and Neon, plus **Match Wallpaper**,
 which pulls a palette from your desktop picture, and fully custom colours per metric. Colours adapt
-for light and dark mode, and the app icon follows the theme.
+for light and dark mode. The app icon follows the theme too, in five designs (Horizon, Classic, Sunrise,
+Surface and a frosted Clear one that Gauge switches to when macOS icons are set to Clear).
 
 ## Install
 
@@ -80,7 +81,7 @@ swift run Gauge --dump [--sensors]       # print every metric (and raw sensors) 
 swift run Gauge --bench                  # time each metric reader
 swift run Gauge --snapshot shot.png      # render the panel to an image
 swift run Gauge --menubar-png bar.png    # render the menu bar meters in every style
-swift run Gauge --icon-sheet icons.png   # render the app icon for every theme
+swift run Gauge --icon-sheet icons.png   # render every icon design in every theme
 swift run Gauge --wallpaper-palette      # show the colours taken from your wallpaper
 swift run Gauge --banner banner.png -theme.id system         # render the README banner (PNG; also the social preview)
 swift run Gauge --qr qr.png -theme.id system                 # render the download QR code (PNG, transparent)
