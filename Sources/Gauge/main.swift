@@ -10,6 +10,7 @@ MainActor.assumeIsolated {
     MenuBarPreview.runIfRequested()
     IconSheet.runIfRequested()
     Banner.runIfRequested()
+    ArtQR.runIfRequested()
 }
 
 // `Gauge --check-updates [as-version]` prints what the update checker sees and exits.
