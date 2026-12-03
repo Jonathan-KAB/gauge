@@ -49,6 +49,11 @@ for light and dark mode, and the app icon follows the theme.
 
 Requires macOS 14 Sonoma or later. Gauge checks for new versions from **Settings → General**.
 
+<p align="center">
+  <a href="https://github.com/Jonathan-KAB/gauge/releases/latest"><img src="docs/qr.png" alt="QR code linking to the latest Gauge release" width="220"></a><br>
+  <sub>Scan to open the latest release on another device.</sub>
+</p>
+
 ## Privacy
 
 Everything is read locally from Mach, sysctl and IOKit. Temperatures come from the IOHIDEventSystem
