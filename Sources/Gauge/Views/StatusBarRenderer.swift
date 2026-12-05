@@ -109,13 +109,15 @@ enum StatusBarRenderer {
         }
         if groups.isEmpty { groups = [[.icon("gauge.with.dots.needle.67percent")]] }
 
-        // Flatten with 8pt between groups and 5pt padding at each end.
-        var elements: [Element] = [.gap(5)]
+        // Flatten with 8pt between groups. macOS already pads a status item inside its highlight
+        // pill, so add almost nothing at the ends: 1pt on the right matches the ~1pt side bearing
+        // every SF Symbol carries on its left, so the visible margins come out equal.
+        var elements: [Element] = []
         for (i, g) in groups.enumerated() {
             if i > 0 { elements.append(.gap(8)) }
             elements += g
         }
-        elements.append(.gap(5))
+        elements.append(.gap(1))
 
         let width = ceil(elements.reduce(0) { $0 + measure($1) })
         let size = NSSize(width: width, height: height)
