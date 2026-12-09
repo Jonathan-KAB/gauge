@@ -9,11 +9,12 @@ struct IconBadge: View {
     let symbol: String
     let tint: Color
     var size: CGFloat = 26
+    @Environment(\.self) private var environment
 
     var body: some View {
         Image(systemName: symbol)
             .font(.system(size: size * 0.46, weight: .semibold))
-            .foregroundStyle(tint.isLight ? Color.black.opacity(0.75) : .white)
+            .foregroundStyle(tint.isLight(in: environment) ? Color.black.opacity(0.75) : .white)
             .frame(width: size, height: size)
             .background(Circle().fill(tint.gradient).shadow(color: .black.opacity(0.2), radius: 2, y: 1))
     }
@@ -274,14 +275,15 @@ struct DualSparkline: View {
 }
 
 extension Color {
-}
-
-extension Color {
     /// True for pale colours where dark glyphs read better than white ones.
-    var isLight: Bool {
-        guard let c = NSColor(self).usingColorSpace(.sRGB) else { return false }
-        func lin(_ v: CGFloat) -> CGFloat { v <= 0.03928 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
+    ///
+    /// Theme colours are dynamic (a different shade for light and dark), so this must resolve them
+    /// in the view's own environment. `NSColor(self)` would resolve against whatever appearance
+    /// AppKit has current mid-render, which can differ between passes, flipping the glyph between
+    /// black and white and making badge icons flicker.
+    func isLight(in environment: EnvironmentValues) -> Bool {
+        let c = resolve(in: environment)
         // Pastels (luminance > 0.4) get dark glyphs; saturated mid-tones keep white, as macOS does.
-        return 0.2126 * lin(c.redComponent) + 0.7152 * lin(c.greenComponent) + 0.0722 * lin(c.blueComponent) > 0.4
+        return 0.2126 * c.linearRed + 0.7152 * c.linearGreen + 0.0722 * c.linearBlue > 0.4
     }
 }
