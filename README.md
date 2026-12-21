@@ -50,6 +50,8 @@ Surface and a frosted Clear one that Gauge switches to when macOS icons are set 
    choose **Open**, or allow it under **System Settings → Privacy & Security → Open Anyway**.
 
 Requires macOS 14 Sonoma or later. Gauge checks for new versions from **Settings → General**.
+The first time a new version opens, it shows what changed since the version you had, and
+**What's New** in Settings shows it at any time. Every change is listed in [CHANGELOG.md](CHANGELOG.md).
 
 <p align="center">
   <a href="https://github.com/Jonathan-KAB/gauge/releases/latest"><img src="docs/qr.webp" alt="QR code linking to the latest Gauge release" width="220"></a><br>
@@ -95,6 +97,15 @@ rendering, convert them with `cwebp` (`brew install webp`):
 cwebp -q 85 banner.png -o docs/banner.webp
 sips -Z 660 qr.png --out qr660.png && cwebp -q 90 -alpha_q 100 qr660.png -o docs/qr.webp
 ```
+
+### Releasing
+
+Add each change under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md) as you go. The app bundles
+this file and shows it after an update, so write for people using Gauge. To release:
+
+1. Rename `[Unreleased]` to `[x.y.z] - yyyy-mm-dd` and set `VERSION` in `scripts/bundle.sh`.
+2. `scripts/bundle.sh && ditto -c -k --keepParent build/Gauge.app build/Gauge.zip`
+3. `scripts/release-notes.sh x.y.z > notes.md && gh release create vx.y.z build/Gauge.zip --notes-file notes.md`
 
 With Command Line Tools only, SwiftUI's `@State` macro isn't available, so the code uses
 `@AppStorage` and `@StateObject` instead. Please keep it that way so the project builds without Xcode.

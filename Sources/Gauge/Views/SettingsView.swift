@@ -63,13 +63,14 @@ struct GeneralPane: View {
                     HStack(spacing: 8) {
                         Button("Check Now") { Task { await updates.check(userInitiated: true) } }
                             .disabled(updates.checking)
+                        Button("What's New") { updates.showWhatsNew() }
                         if updates.checking {
                             ProgressView().controlSize(.small)
                         } else if let status = updates.status {
                             Text(status).font(.system(size: 11)).foregroundStyle(.secondary)
                         }
                     }
-                    Note("You have version \(updates.currentVersion). Checking asks GitHub for the latest release; nothing else is sent.")
+                    Note("You have version \(updates.currentVersion). Checking asks GitHub for its list of releases; nothing else is sent.")
                 }
             }
         }
@@ -399,6 +400,7 @@ struct AboutPane: View {
                 Text("Released under the MIT License.").foregroundStyle(.secondary).padding(.top, 2)
                 HStack(spacing: 10) {
                     Button("Check for Updates…") { Task { await UpdateChecker.shared.check(userInitiated: true) } }
+                    Button("What's New") { UpdateChecker.shared.showWhatsNew() }
                     Button("View on GitHub") {
                         NSWorkspace.shared.open(URL(string: "https://github.com/\(UpdateChecker.repository)")!)
                     }

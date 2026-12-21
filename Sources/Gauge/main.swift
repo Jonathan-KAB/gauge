@@ -24,6 +24,10 @@ if let i = CommandLine.arguments.firstIndex(of: "--check-updates") {
         print("current: \(current)")
         print("newer:   \(checker.latest.map { UpdateChecker.isNewer($0.version, than: current) } ?? false)")
         print("status:  \(checker.status ?? "-")")
+        // The releases an update offer would list, and their notes as the alert gets them.
+        for r in checker.recent where UpdateChecker.isNewer(r.version, than: current) {
+            print("\n--- \(r.version) (\(r.date.map { "\($0)" } ?? "no date"))\n\(r.notes.trimmingCharacters(in: .whitespacesAndNewlines))")
+        }
         exit(0)
     }
     RunLoop.main.run()
