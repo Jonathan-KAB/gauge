@@ -4,7 +4,7 @@ What changed in each version of Gauge. This file ships inside the app, which sho
 update and under **Settings → General → What's New**, so write entries for the people using Gauge.
 `scripts/release-notes.sh <version>` turns a version's section into its GitHub release notes.
 
-## [Unreleased]
+## [0.1.7] - 2026-12-21
 
 ### Added
 - **What's New**: the first time a new version opens, Gauge shows what changed since the version you had. **What's New** in **Settings → General** and on the **About** tab shows it at any time. The notes come with the app, so this needs no network connection.
